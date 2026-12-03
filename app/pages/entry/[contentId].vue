@@ -149,11 +149,12 @@ const tableOfContents = computed(() => (article.value ? extractToc(article.value
 		<span class="font-bold">下書きを表示しています</span>
 	</div>
 	<ScrollProgressBar />
-	<main class="min-h-screen pt-[120px] md:pt-[160px] px-4 sm:px-6">
-		<div class="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start mb-10">
+	<main class="min-h-screen pt-[120px] md:pt-[160px]">
+		<div class="mx-auto max-w-7xl px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start mb-10">
 			<!-- Left Sidebar (Social Actions) -->
 			<aside class="hidden lg:flex lg:col-span-1 sticky top-32 flex-col gap-6 items-center z-20 pt-8">
 				<MqLikeButton :content-id="contentId" variant="icon-only" />
+				<MqDonationButton :content-id="contentId" variant="icon-only" />
 				<div class="h-px w-10 bg-border-subtle"></div>
 				<MqShareButtons :title="article?.title || ''" :url="`/entry/${contentId}`" orientation="vertical" />
 			</aside>
@@ -176,9 +177,10 @@ const tableOfContents = computed(() => (article.value ? extractToc(article.value
 					<MqArticleBody :doc="article?.content ?? null" class="mt-8 md:mt-12" />
 				</div>
 
-				<!-- いいねボタン -->
-				<div class="mt-12 mb-8 w-full">
-					<MqLikeButton :content-id="contentId" class="px-5 py-3" />
+				<!-- いいね, 支援ボタン -->
+				<div class="mt-12 mb-8 flex w-full flex-wrap items-start gap-2 px-5">
+					<MqLikeButton :content-id="contentId" />
+					<MqDonationButton :content-id="contentId" />
 				</div>
 
 				<!-- 共有ボタン -->

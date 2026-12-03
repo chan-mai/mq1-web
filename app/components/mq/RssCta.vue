@@ -20,7 +20,7 @@ const props = defineProps({
 
 const containerStyles: Record<VariantType, string> = {
 	card: 'w-full max-w-xl rounded-xl overflow-hidden',
-	inline: 'w-full max-w-6xl mx-auto rounded-xl overflow-hidden my-6',
+	inline: 'w-full rounded-xl overflow-hidden my-6',
 	floating: 'fixed bottom-4 right-4 z-50 rounded-xl overflow-hidden w-72 md:w-80',
 };
 

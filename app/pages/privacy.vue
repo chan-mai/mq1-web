@@ -22,8 +22,8 @@ useHead({
 });
 </script>
 <template>
-	<div class="min-h-screen pt-[120px] md:pt-[160px] px-6">
-		<div class="max-w-4xl mx-auto px-4">
+	<div class="min-h-screen pt-[120px] md:pt-[160px]">
+		<div class="max-w-7xl mx-auto px-6">
 			<div class="mb-12">
 				<div class="flex items-center gap-3 mb-4">
 					<div class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10">

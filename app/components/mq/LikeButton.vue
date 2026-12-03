@@ -225,8 +225,8 @@ onMounted(async () => {
 				@click="toggleLike"
 				:disabled="isLoading || isInitialLoading"
 				:class="[
-					'group relative flex items-center justify-center gap-2 font-semibold rounded-2xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2',
-					variant === 'icon-only' ? 'w-10 h-10 p-0 rounded-full' : 'px-5 py-3 text-sm min-w-[132px]',
+					'group relative flex items-center justify-center gap-2 font-semibold transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2',
+					variant === 'icon-only' ? 'w-10 h-10 p-0 rounded-full' : 'px-4 py-2.5 text-sm rounded-xl',
 					isLiked
 						? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-lg shadow-pink-200/40 hover:shadow-pink-300/50 hover:-translate-y-[1px]'
 						: 'text-fg bg-surface-elevated/80 border border-border-subtle/30 backdrop-blur-md hover:bg-gradient-to-r hover:from-pink-50 hover:to-rose-50 hover:border-pink-200/60 hover:shadow-lg hover:shadow-pink-200/40 hover:-translate-y-[1px]',

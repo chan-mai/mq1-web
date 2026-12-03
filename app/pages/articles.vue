@@ -80,9 +80,9 @@ useJsonld({
 });
 </script>
 <template>
-	<main ref="pageRoot" class="min-h-screen pt-[120px] md:pt-[160px] px-6">
+	<main ref="pageRoot" class="min-h-screen pt-[120px] md:pt-[160px]">
 		<!-- 直近記事 -->
-		<section class="mx-auto flex w-full max-w-6xl flex-col gap-10 px-2 md:px-6">
+		<section class="mx-auto flex w-full max-w-7xl flex-col gap-10 px-6">
 			<div class="flex items-center justify-between">
 				<h2 data-fill-in class="font-accent w-fit text-3xl text-fg md:text-4xl">
 					<span>記事一覧</span>

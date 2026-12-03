@@ -143,7 +143,7 @@ if (import.meta.client) {
 		<nav class="fixed z-10 top-[25px] right-[80px] flex justify-start items-center min-[801px]:top-[67px] min-[801px]:right-[132px]">
 			<ul class="flex justify-end items-start list-none p-0 m-0 max-[1110px]:hidden">
 				<li
-					v-for="(item, index) in config.headerMenu"
+					v-for="(item, index) in config.headerMenu.filter(item => !item.menuOnly)"
 					:key="item.url"
 					class="min-[801px]:ml-[46px] max-[1260px]:ml-[30px] first:ml-0 relative"
 					:class="{ group: true }"

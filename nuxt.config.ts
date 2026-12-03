@@ -43,8 +43,13 @@ export default defineNuxtConfig({
 		'@vite-pwa/nuxt',
 		'@nuxtjs/robots',
 		'@nuxt/scripts',
+		'@nuxtjs/turnstile',
 		'nitro-cloudflare-dev',
 	],
+	turnstile: {
+		siteKey: '',
+		secretKey: '',
+	},
 	colorMode: {
 		classSuffix: '',
 		preference: 'system',
@@ -70,7 +75,19 @@ export default defineNuxtConfig({
 		},
 		openaiApiKey: '',
 		openaiModel: 'gpt-4o-mini',
+		// zERC20 Checkout API
+		donation: {
+			apiKey: '',
+		},
+		turnstile: {
+			secretKey: '',
+		},
 		public: {
+			turnstile: {
+				siteKey: '',
+			},
+			// mainnet / testnet
+			donationNetwork: 'mainnet',
 			siteName: 'まいの雑記帳',
 			siteDescription: 'ちっちゃなうぇぶさいと',
 			siteUrl: process.env.NODE_ENV === 'production' ? 'https://mq1.dev/' : 'http://localhost:3000/',

@@ -29,6 +29,7 @@ interface WebConfig {
 	headerMenu: {
 		title: string;
 		url: string;
+		menuOnly?: boolean;
 	}[];
 	footer: {
 		menu: {
@@ -72,12 +73,14 @@ export const useWebConfig = (): ComputedRef<WebConfig> => {
 			{ title: 'Top', url: '/' },
 			{ title: 'About', url: '/about' },
 			{ title: 'Articles', url: '/articles' },
+			{ title: 'Donate', url: '/donate', menuOnly: true },
 		],
 		footer: {
 			menu: [
 				{ title: 'Top', url: '/' },
 				{ title: 'Articles', url: '/articles' },
 				{ title: 'About', url: '/about' },
+				{ title: 'Donate', url: '/donate' },
 				{ title: 'Privacy', url: '/privacy' },
 			],
 		},

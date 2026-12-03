@@ -45,6 +45,7 @@ export default defineNuxtConfig({
 		'@nuxt/scripts',
 		'@nuxtjs/turnstile',
 		'nitro-cloudflare-dev',
+		'@vizejs/nuxt',
 	],
 	turnstile: {
 		siteKey: '',

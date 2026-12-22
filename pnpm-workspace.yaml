@@ -8,10 +8,22 @@ minimumReleaseAgeExclude:
 overrides:
   undici@>=6 <6.29.1: 6.29.1
   undici@>=7 <7.30.1: 7.30.1
-  postcss-selector-parser@>=6 <6.1.5: 6.1.5
+  postcss-selector-parser@>=6 <6.1.6: 6.1.6
+  postcss-selector-parser@>=7 <7.1.8: 7.2.1
   serialize-javascript@>=7 <7.1.4: 7.1.4
   fast-uri@>=3 <3.1.9: 3.1.9
   happy-dom@<21.0.4: 21.0.4
   fast-xml-parser@<5.12.0: 5.12.1
-  minimatch@>=7 <11.0.1: 11.0.8
+  minimatch@>=7 <11.0.10: 11.0.19
   glob@>=9 <14.0.2: 14.0.6
+  tar@<8.0.2: 8.1.10
+  cross-spawn@>=7 <7.1.1: 7.1.2
+  terser@>=5 <5.51.3: 5.51.4
+  node-forge@<1.4.4: 1.4.5
+  css-what@<8.1.0: 8.1.0
+  domutils@<4.1.0: 4.1.2
+  parse5@>=7 <8.1.1: 8.1.1
+  koa@<=3.3.0: 3.3.1
+
+patchedDependencies:
+  domutils@4.1.2: patches/domutils@4.1.2.patch

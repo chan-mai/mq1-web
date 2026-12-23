@@ -90,6 +90,9 @@ const tokenizeBlocks = (tokens: string[], nodes: TiptapNode[] | undefined, conte
 				tokens.push(`A<img src="${src}" alt="" class="diff-img">${captionHtml}`);
 				break;
 			}
+			case 'adventar':
+				tokens.push(`A<div class="diff-card">Adventar: ${escapeHtml(attrText(node.attrs?.url))}</div>`);
+				break;
 			case 'linkCard':
 				tokens.push(`A<div class="diff-card">${escapeHtml(attrText(node.attrs?.url))}</div>`);
 				break;

@@ -50,8 +50,7 @@ const renderContext = computed<ArticleRenderContext>(() => ({
 	siteHosts: [...new Set([new URL(config.value.siteUrl).host, 'mq1.dev'])],
 }));
 
-// コードブロックとリンクカードは.article-bodyの外側に配置
-const COMPONENT_NODE_TYPES = new Set(['codeBlock', 'linkCard']);
+const COMPONENT_NODE_TYPES = new Set(['codeBlock', 'linkCard', 'adventar']);
 
 interface ArticleSegment {
 	type: 'html' | 'component';

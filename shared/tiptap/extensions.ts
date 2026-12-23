@@ -3,6 +3,7 @@ import { CodeBlock } from '@tiptap/extension-code-block';
 import { Heading } from '@tiptap/extension-heading';
 import { TableKit } from '@tiptap/extension-table';
 import { StarterKit } from '@tiptap/starter-kit';
+import { adventarCalendarUrl } from '../utils/adventar';
 
 // 既存記事のアンカ互換のためid属性を保持
 export const CmsHeading = Heading.extend({
@@ -155,6 +156,35 @@ export const LinkCard = Node.create({
 	},
 });
 
+export const Adventar = Node.create({
+	name: 'adventar',
+	group: 'block',
+	atom: true,
+	draggable: true,
+
+	addAttributes() {
+		return { url: { default: null } };
+	},
+
+	parseHTML() {
+		return [
+			{
+				tag: 'div[data-adventar]',
+				getAttrs: element => {
+					const url = adventarCalendarUrl(element.getAttribute('data-adventar'));
+					return url ? { url } : false;
+				},
+			},
+		];
+	},
+
+	renderHTML({ node }) {
+		const url = adventarCalendarUrl(node.attrs.url);
+		if (!url) return ['div'];
+		return ['div', { 'data-adventar': url }, ['a', { href: url }, url]];
+	},
+});
+
 export const cmsStarterKit = StarterKit.configure({
 	heading: false,
 	codeBlock: false,
@@ -175,4 +205,4 @@ export const cmsTableKit = TableKit.configure({
 });
 
 // エディタ・移行スクリプト・レンダラで共有するスキーマ定義
-export const createCmsExtensions = () => [cmsStarterKit, CmsHeading, CmsCodeBlock, CmsImage, LinkCard, Dpgk, cmsTableKit];
+export const createCmsExtensions = () => [cmsStarterKit, CmsHeading, CmsCodeBlock, CmsImage, LinkCard, Adventar, Dpgk, cmsTableKit];

@@ -1,5 +1,6 @@
 import { defineComponent, h } from 'vue';
 import { attrText } from '#shared/utils/tiptap-text';
+import MqAdventarBlock from '~/components/mq/AdventarBlock.vue';
 import MqArticleImage from '~/components/mq/ArticleImage.vue';
 import MqCodeBlock from '~/components/mq/CodeBlock.vue';
 import MqLinkCard from '~/components/mq/LinkCard.vue';
@@ -167,6 +168,11 @@ export const renderArticleNode = (node: TiptapNode, ctx: ArticleRenderContext): 
 				caption: (node.attrs?.caption as string | null) ?? undefined,
 				width: (node.attrs?.width as number | string | null) ?? undefined,
 				height: (node.attrs?.height as number | string | null) ?? undefined,
+			});
+		case 'adventar':
+			return h(MqAdventarBlock, {
+				url: attrText(node.attrs?.url),
+				class: 'px-3 my-5 md:px-8',
 			});
 		case 'linkCard':
 			return h(MqLinkCard, {

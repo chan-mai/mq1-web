@@ -26,6 +26,8 @@ const pushInline = (tokens: string[], nodes?: TiptapNode[]) => {
 			tokens.push('R');
 		} else if (node.type === 'text') {
 			pushChars(tokens, node.text ?? '', markSignature(node.marks));
+		} else if (node.type === 'adventar') {
+			tokens.push(`A<span class="diff-card">Adventar: ${escapeHtml(attrText(node.attrs?.url))}</span>`);
 		} else {
 			pushInline(tokens, node.content);
 		}
@@ -90,6 +92,9 @@ const tokenizeBlocks = (tokens: string[], nodes: TiptapNode[] | undefined, conte
 				tokens.push(`A<img src="${src}" alt="" class="diff-img">${captionHtml}`);
 				break;
 			}
+			case 'adventar':
+				tokens.push(`A<div class="diff-card">Adventar: ${escapeHtml(attrText(node.attrs?.url))}</div>`);
+				break;
 			case 'linkCard':
 				tokens.push(`A<div class="diff-card">${escapeHtml(attrText(node.attrs?.url))}</div>`);
 				break;
@@ -101,9 +106,7 @@ const tokenizeBlocks = (tokens: string[], nodes: TiptapNode[] | undefined, conte
 					pushBlock(tokens, 'p', 'diff-row');
 					(row.content ?? []).forEach((cell, cellIndex) => {
 						if (cellIndex > 0) tokens.push('A<span class="diff-cellsep">｜</span>');
-						for (const cellBlock of cell.content ?? []) {
-							pushInline(tokens, cellBlock.content);
-						}
+						pushInline(tokens, cell.content);
 					});
 				}
 				break;

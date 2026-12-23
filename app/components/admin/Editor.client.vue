@@ -6,7 +6,8 @@ import { BubbleMenu } from '@tiptap/vue-3/menus';
 import { diffChars } from 'diff';
 import { marked } from 'marked';
 import { LinkCardPaste } from '~/utils/linkCardPaste';
-import { CmsCodeBlock, CmsHeading, CmsImage, LinkCard, Dpgk, cmsStarterKit, cmsTableKit } from '~~/shared/tiptap/extensions';
+import { Adventar, CmsCodeBlock, CmsHeading, CmsImage, LinkCard, Dpgk, cmsStarterKit, cmsTableKit } from '~~/shared/tiptap/extensions';
+import AdventarView from './editor/AdventarView.vue';
 import CodeBlockView from './editor/CodeBlockView.vue';
 import ImageView from './editor/ImageView.vue';
 import LinkCardView from './editor/LinkCardView.vue';
@@ -24,8 +25,10 @@ const emit = defineEmits<{
 
 const toast = useToast();
 
+const editorContent = (doc: TiptapDoc) => (doc.content?.length ? doc : '');
+
 const editor = useEditor({
-	content: props.modelValue,
+	content: editorContent(props.modelValue),
 	extensions: [
 		cmsStarterKit,
 		CmsHeading,
@@ -37,6 +40,9 @@ const editor = useEditor({
 		}),
 		LinkCard.extend({
 			addNodeView: () => VueNodeViewRenderer(LinkCardView),
+		}),
+		Adventar.extend({
+			addNodeView: () => VueNodeViewRenderer(AdventarView),
 		}),
 		Dpgk,
 		cmsTableKit,
@@ -117,7 +123,7 @@ const editor = useEditor({
 
 const shouldShowBubble = ({ editor: instance, state }: { editor: Editor; state: EditorState }) => {
 	if (state.selection.empty) return false;
-	if (instance.isActive('codeBlock') || instance.isActive('image') || instance.isActive('linkCard')) {
+	if (instance.isActive('codeBlock') || instance.isActive('image') || instance.isActive('linkCard') || instance.isActive('adventar')) {
 		return false;
 	}
 	return true;
@@ -155,8 +161,9 @@ const applyLink = () => {
 // 挿入contextmenu
 const contextMenuOpen = ref(false);
 const contextMenuPos = ref({ x: 0, y: 0 });
-const contextLinkCardInput = ref(false);
-const contextLinkCardUrl = ref('');
+const contextUrlBlock = ref<'linkCard' | 'adventar' | null>(null);
+const contextUrl = ref('');
+const contextUrlInput = useTemplateRef<HTMLInputElement>('contextUrlInput');
 const contextMenu = useTemplateRef<HTMLElement>('contextMenu');
 let longPressTimer: number | null = null;
 
@@ -165,8 +172,8 @@ const openContextMenu = (x: number, y: number) => {
 		x: Math.min(x, window.innerWidth - 200),
 		y: Math.min(y, window.innerHeight - 240),
 	};
-	contextLinkCardInput.value = false;
-	contextLinkCardUrl.value = '';
+	contextUrlBlock.value = null;
+	contextUrl.value = '';
 	contextTablePicker.value = false;
 	tablePickerHover.value = null;
 	contextMenuOpen.value = true;
@@ -214,10 +221,23 @@ const insertTableFromMenu = (index: number) => {
 	closeContextMenu();
 };
 
-const insertLinkCardFromMenu = () => {
-	const url = contextLinkCardUrl.value.trim();
-	if (!url || !/^https?:\/\//.test(url)) return;
-	editor.value?.chain().focus().insertContent({ type: 'linkCard', attrs: { url } }).run();
+const openUrlInput = async (type: 'linkCard' | 'adventar') => {
+	contextUrlBlock.value = type;
+	await nextTick();
+	contextUrlInput.value?.focus();
+};
+
+const blockUrl = computed(() => {
+	const url = contextUrl.value.trim();
+	if (contextUrlBlock.value === 'adventar') return adventarCalendarUrl(url);
+	return /^https?:\/\//.test(url) ? url : null;
+});
+
+const insertUrlBlock = () => {
+	const type = contextUrlBlock.value;
+	const url = blockUrl.value;
+	if (!type || !url) return;
+	editor.value?.chain().focus().insertContent({ type, attrs: { url } }).run();
 	closeContextMenu();
 };
 
@@ -305,7 +325,7 @@ defineExpose({
 	focus: () => editor.value?.chain().focus().run(),
 	openImagePicker: () => fileInput.value?.click(),
 	setContent: (doc: TiptapDoc) => {
-		editor.value?.commands.setContent(doc);
+		editor.value?.commands.setContent(editorContent(doc));
 	},
 	insertHardBreak: () => {
 		editor.value?.chain().focus().setHardBreak().run();
@@ -450,7 +470,7 @@ onBeforeUnmount(() => {
 			:style="{ left: `${contextMenuPos.x}px`, top: `${contextMenuPos.y}px` }"
 			@contextmenu.prevent
 		>
-			<template v-if="!contextLinkCardInput && !contextTablePicker">
+			<template v-if="!contextUrlBlock && !contextTablePicker">
 				<button
 					type="button"
 					class="flex w-full cursor-pointer items-center gap-2.5 border-none bg-transparent px-3.5 py-2 text-left text-sm text-fg transition-colors hover:bg-surface-muted"
@@ -486,10 +506,18 @@ onBeforeUnmount(() => {
 				<button
 					type="button"
 					class="flex w-full cursor-pointer items-center gap-2.5 border-none bg-transparent px-3.5 py-2 text-left text-sm text-fg transition-colors hover:bg-surface-muted"
-					@click="contextLinkCardInput = true"
+					@click="openUrlInput('linkCard')"
 				>
 					<Icon name="lucide:panel-top" class="size-4 text-fg-muted" />
 					リンクカード
+				</button>
+				<button
+					type="button"
+					class="flex w-full cursor-pointer items-center gap-2.5 border-none bg-transparent px-3.5 py-2 text-left text-sm text-fg transition-colors hover:bg-surface-muted"
+					@click="openUrlInput('adventar')"
+				>
+					<Icon name="lucide:calendar-days" class="size-4 text-fg-muted" />
+					Adventar
 				</button>
 			</template>
 			<div v-else-if="contextTablePicker" class="px-3 py-2" @mouseleave="tablePickerHover = null">
@@ -513,13 +541,21 @@ onBeforeUnmount(() => {
 					{{ tablePickerHover ? `${tablePickerHover.rows}行×${tablePickerHover.cols}列` : 'サイズを選択' }}
 				</p>
 			</div>
-			<form v-else class="flex items-center gap-1 px-2 py-1.5" @submit.prevent="insertLinkCardFromMenu">
+			<form v-else class="flex items-center gap-1 px-2 py-1.5" @submit.prevent="insertUrlBlock">
 				<input
-					v-model="contextLinkCardUrl"
-					placeholder="https://"
+					ref="contextUrlInput"
+					v-model="contextUrl"
+					:placeholder="contextUrlBlock === 'adventar' ? 'カレンダーURL' : 'https://'"
+					:aria-label="contextUrlBlock === 'adventar' ? 'AdventarのカレンダーURL' : 'リンクカードURL'"
+					:aria-invalid="!!contextUrl && !blockUrl"
 					class="w-0 flex-1 border-none bg-transparent px-1 py-1 text-sm outline-none"
 				/>
-				<button type="submit" class="cursor-pointer rounded border-none bg-transparent p-1.5 hover:bg-surface-muted">
+				<button
+					type="submit"
+					aria-label="挿入"
+					:disabled="!blockUrl"
+					class="cursor-pointer rounded border-none bg-transparent p-1.5 hover:bg-surface-muted disabled:opacity-40"
+				>
 					<Icon name="lucide:check" class="size-4" />
 				</button>
 			</form>

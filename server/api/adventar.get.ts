@@ -1,4 +1,3 @@
-import { load } from 'cheerio';
 import { adventarCalendarUrl } from '#shared/utils/adventar';
 
 import type { H3Event } from 'h3';
@@ -12,14 +11,13 @@ const getCalendarUrl = (event: H3Event) => {
 export default defineCachedEventHandler(
 	async event => {
 		const url = getCalendarUrl(event);
-		const html = await $fetch<string>(`${url}/embed`, {
-			responseType: 'text',
+		const oembed = await $fetch<{ height: number }>('https://adventar.org/oembed', {
+			query: { url },
 			redirect: 'error',
 			timeout: 3000,
 			retry: 0,
 		});
-		const $ = load(html);
-		return { weeks: $('.embed-table > tbody > tr').length };
+		return { height: oembed.height };
 	},
 	{ name: 'adventar', getKey: getCalendarUrl, swr: true, maxAge: 86400 },
 );

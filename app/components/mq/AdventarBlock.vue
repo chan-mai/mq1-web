@@ -8,6 +8,7 @@ const { data: calendar } = useFetch('/api/adventar', {
 	query: { url: calendarUrl },
 	immediate: !!calendarUrl.value,
 });
+const height = computed(() => calendar.value?.height ?? 437);
 </script>
 
 <template>
@@ -16,7 +17,8 @@ const { data: calendar } = useFetch('/api/adventar', {
 			:src="`${calendarUrl}/embed`"
 			title="Adventarのアドベントカレンダー"
 			class="block w-full rounded-2xl border-2 border-border-subtle"
-			:class="calendar?.weeks === 4 ? 'h-[369px]' : 'h-[444px]'"
+			:height="height"
+			:style="{ height: `${height}px` }"
 			loading="lazy"
 		></iframe>
 	</div>

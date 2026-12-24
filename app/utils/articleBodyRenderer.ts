@@ -172,7 +172,7 @@ export const renderArticleNode = (node: TiptapNode, ctx: ArticleRenderContext): 
 		case 'adventar':
 			return h(MqAdventarBlock, {
 				url: attrText(node.attrs?.url),
-				class: 'px-3 my-5 md:px-8',
+				class: 'my-5 md:px-8',
 			});
 		case 'linkCard':
 			return h(MqLinkCard, {

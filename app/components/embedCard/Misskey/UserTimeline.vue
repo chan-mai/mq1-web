@@ -1,67 +1,35 @@
 <script setup lang="ts">
 const props = defineProps<{
-	/** ユーザーページの URL（例: https://misskey.example/@username） */
+	// ユーザーページのURL
 	url: string;
+	userId?: string;
 }>();
 
-/** embed.js が識別に使うユニーク ID */
-const embedId = `v1_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+// Misskey埋め込み識別用ID
+const embedId = `v1_${useId()}`;
+const { iframeRef, iframeStyle, shouldLoad, registerIframe } = useMisskeyEmbed(embedId);
 
-// ユーザー名から userId を解決した結果を保持
-const resolvedInfo = ref<{ domain: string; userId: string }>({
-	domain: '',
-	userId: '',
-});
-
-watchEffect(async () => {
-	if (!URL.canParse(props.url)) return;
-
-	const urlObj = new URL(props.url);
-	const segments = urlObj.pathname.split('/').filter(Boolean);
-	const userId = segments[1];
-	if (segments[0] === 'users' && userId) {
-		resolvedInfo.value = { domain: urlObj.hostname, userId };
-		return;
-	}
-
-	// パス末尾 "@username" から local username を取得
-	const rawUsername = (urlObj.pathname.split('/').pop() ?? '@').slice(1);
-	const username = rawUsername.split('@')[0];
-	if (!username) {
-		resolvedInfo.value = { domain: '', userId: '' };
-		return;
-	}
-
-	try {
-		const res = await fetch(`https://${urlObj.hostname}/api/users/show`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ username }),
-		});
-		const userInfo = await res.json();
-		if (userInfo?.id != null) {
-			resolvedInfo.value = { domain: urlObj.hostname, userId: userInfo.id };
-		}
-	} catch {
-		resolvedInfo.value = { domain: '', userId: '' };
-	}
-});
+const urlObj = computed(() => new URL(props.url));
 
 const embedUrl = computed(() => {
-	const { domain, userId } = resolvedInfo.value;
-	if (!domain || !userId) return '';
-	return `https://${domain}/embed/user-timeline/${userId}?header=true&autoload=false&maxHeight=700&border=true&rounded=true`;
+	if (!props.userId) return '';
+	return `https://${urlObj.value.hostname}/embed/user-timeline/${props.userId}?header=true&autoload=false&maxHeight=700&border=true&rounded=true`;
 });
 
-const scriptUrl = computed(() => {
-	const { domain } = resolvedInfo.value;
-	return domain ? `https://${domain}/embed.js` : '';
-});
-
-const iframeStyle = 'border: none; width: 100%; max-width: 500px; height: 300px; color-scheme: light dark;';
+const iframeSrc = computed(() => (shouldLoad.value ? embedUrl.value : undefined));
 </script>
 
 <template>
-	<iframe v-if="embedUrl" :src="embedUrl" :style="iframeStyle" :data-misskey-embed-id="embedId" loading="eager" class="w-full" />
-	<component :is="'script'" v-if="scriptUrl" :src="scriptUrl" defer />
+	<div>
+		<iframe
+			v-if="embedUrl"
+			ref="iframeRef"
+			:src="iframeSrc"
+			:style="iframeStyle"
+			:data-misskey-embed-id="embedId"
+			loading="eager"
+			class="w-full"
+			@load="registerIframe"
+		/>
+	</div>
 </template>

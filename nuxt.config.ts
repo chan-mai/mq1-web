@@ -215,8 +215,7 @@ export default defineNuxtConfig({
 			theme_color: '#fc9fa8',
 		},
 		workbox: {
-			navigateFallback: '/',
-			navigateFallbackDenylist: [/^\/admin/, /^\/api\//, /^\/images\/r2\//],
+			navigateFallback: null,
 		},
 		devOptions: {
 			enabled: true,

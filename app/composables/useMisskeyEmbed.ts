@@ -11,8 +11,10 @@ export const useMisskeyEmbed = (embedId: string) => {
 	const shouldLoad = ref(false);
 	const embedHeight = ref(300);
 	let heightReceived = false;
+	let retryCount = 0;
 	let registrationTimer: number | undefined;
 	let registrationTimeout: number | undefined;
+	let retryTimer: number | undefined;
 
 	const registerIframe = () => {
 		iframeRef.value?.contentWindow?.postMessage(
@@ -29,6 +31,29 @@ export const useMisskeyEmbed = (embedId: string) => {
 		if (registrationTimeout !== undefined) window.clearTimeout(registrationTimeout);
 		registrationTimer = undefined;
 		registrationTimeout = undefined;
+	};
+
+	const clearRetry = () => {
+		if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+		retryTimer = undefined;
+	};
+
+	const retryLoad = () => {
+		if (heightReceived || retryCount >= 2) return;
+		const iframe = iframeRef.value;
+		if (!iframe?.src) return;
+
+		retryCount += 1;
+		const retryUrl = new URL(iframe.src);
+		retryUrl.searchParams.set('mq-embed-retry', String(retryCount));
+		iframe.src = retryUrl.toString();
+		startRegistration();
+	};
+
+	const scheduleRetry = () => {
+		clearRetry();
+		if (heightReceived || retryCount >= 2) return;
+		retryTimer = window.setTimeout(retryLoad, 2000);
 	};
 
 	// embed起動前後へ登録を繰り返し送信
@@ -51,6 +76,7 @@ export const useMisskeyEmbed = (embedId: string) => {
 
 		if (event.data?.type === 'misskey:embed:ready') {
 			registerIframe();
+			scheduleRetry();
 			return;
 		}
 
@@ -59,6 +85,7 @@ export const useMisskeyEmbed = (embedId: string) => {
 		if (!Number.isFinite(height) || height <= 0) return;
 		heightReceived = true;
 		stopRegistration();
+		clearRetry();
 		embedHeight.value = height;
 	};
 
@@ -70,6 +97,7 @@ export const useMisskeyEmbed = (embedId: string) => {
 
 	onBeforeUnmount(() => {
 		stopRegistration();
+		clearRetry();
 		window.removeEventListener('message', handleMessage);
 	});
 

@@ -104,33 +104,36 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 		const timer = setTimeout(() => controller.abort(), MISSKEY_CHECK_TIMEOUT_MS);
 
 		try {
-			const res = await fetch(`https://${hostname}/api/users/show`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ username: 'instance.actor' }),
+			const res = await fetch(`https://${hostname}/embed.js`, {
+				redirect: 'follow',
 				signal: controller.signal,
 			});
-			if (res.status !== 200) return set(false);
-			const data = (await res.json()) as { id?: unknown } | null;
-			if (!data || typeof data.id !== 'string') return set(false);
+			if (!res.ok) return set(false);
 
-			const embedUrl = `https://${hostname}/embed/user-timeline/${data.id}`;
-			const check = async (method: 'HEAD' | 'GET'): Promise<boolean> => {
-				try {
-					const r = await fetch(embedUrl, {
-						method,
-						redirect: 'follow',
-						signal: controller.signal,
-					});
-					return r.status >= 200 && r.status < 300;
-				} catch {
-					return false;
-				}
-			};
-
-			return set((await check('HEAD')) || (await check('GET')));
+			const body = await res.text();
+			return set(body.includes('data-misskey-embed-id'));
 		} catch {
 			return set(false);
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+
+	const checkUserTimelineEmbeddable = async (hostname: string, userId: string): Promise<boolean> => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), MISSKEY_CHECK_TIMEOUT_MS);
+
+		try {
+			const res = await fetch(`https://${hostname}/embed/user-timeline/${userId}`, {
+				redirect: 'follow',
+				signal: controller.signal,
+			});
+			if (!res.ok) return false;
+
+			const body = await res.text();
+			return body.includes('misskey_embedCtx');
+		} catch {
+			return false;
 		} finally {
 			clearTimeout(timer);
 		}
@@ -218,11 +221,14 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 					}
 				}
 
+				const misskeyUserId = getMeta('meta[name="misskey:user-id"]', 'content');
+
 				return {
 					title,
 					description,
 					image,
 					favicon,
+					misskeyUserId,
 				};
 			} catch (e) {
 				console.error('Link preview fetch failed:', e);
@@ -231,6 +237,7 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 					description: FALLBACK_DESCRIPTION,
 					image: undefined,
 					favicon: undefined,
+					misskeyUserId: undefined,
 				};
 			}
 		};
@@ -251,6 +258,17 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 			let startLine: number | undefined;
 			let endLine: number | undefined;
 			let embedId: string | undefined;
+
+			if (type === 'MISSKEY_USER') {
+				const segments = pathname.split('/').filter(Boolean);
+				const pathUserId = segments[0] === 'users' ? segments[1] : undefined;
+				const userId = pathUserId ?? ogData.misskeyUserId;
+				if (userId && /^[a-zA-Z0-9]+$/.test(userId) && (await checkUserTimelineEmbeddable(target.hostname, userId))) {
+					embedId = userId;
+				} else {
+					type = 'GENERAL';
+				}
+			}
 
 			// Platform Detection
 			if (target.hostname.match(/(^|\.)(twitter\.com|x\.com)$/)) {

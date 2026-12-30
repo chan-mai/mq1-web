@@ -14,12 +14,12 @@ overrides:
   fast-uri@>=3 <3.1.9: 3.1.9
   happy-dom@<21.0.4: 21.0.4
   fast-xml-parser@<5.12.0: 5.12.1
-  minimatch@>=7 <11.0.10: 11.0.19
+  minimatch@>=7 <11.0.25: 11.0.25
   glob@>=9 <14.0.2: 14.0.6
-  tar@<8.0.2: 8.1.10
+  tar@<8.2.2: 8.2.2
   cross-spawn@>=7 <7.1.1: 7.1.2
   terser@>=5 <5.51.3: 5.51.4
-  node-forge@<1.4.4: 1.4.5
+  node-forge@<1.5.0: 1.5.0
   css-what@<8.1.0: 8.1.0
   domutils@<4.1.0: 4.1.2
   parse5@>=7 <8.1.1: 8.1.1

@@ -81,7 +81,12 @@ const segments = computed<ArticleSegment[]>(() => {
 			<div v-if="segment.type === 'html'" class="article-body">
 				<ArticleBodyNodes :nodes="segment.nodes" :ctx="renderContext" />
 			</div>
-			<ArticleBodyNodes v-else :nodes="segment.nodes" :ctx="renderContext" />
+			<Suspense v-else>
+				<ArticleBodyNodes :nodes="segment.nodes" :ctx="renderContext" />
+				<template #fallback>
+					<MqLinkCardSkeleton class="px-3 my-5 md:px-8" />
+				</template>
+			</Suspense>
 		</template>
 	</div>
 </template>

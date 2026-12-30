@@ -17,6 +17,8 @@ export const useMisskeyEmbed = (embedId: string) => {
 	let registrationTimeout: number | undefined;
 	let probeStartTimer: number | undefined;
 	let probeStopTimer: number | undefined;
+	let probeFallbackTimer: number | undefined;
+	let pendingProbeHeight: number | undefined;
 
 	const registerIframe = () => {
 		iframeRef.value?.contentWindow?.postMessage(
@@ -38,8 +40,11 @@ export const useMisskeyEmbed = (embedId: string) => {
 	const clearProbeTimers = () => {
 		if (probeStartTimer !== undefined) window.clearTimeout(probeStartTimer);
 		if (probeStopTimer !== undefined) window.clearTimeout(probeStopTimer);
+		if (probeFallbackTimer !== undefined) window.clearTimeout(probeFallbackTimer);
 		probeStartTimer = undefined;
 		probeStopTimer = undefined;
+		probeFallbackTimer = undefined;
+		pendingProbeHeight = undefined;
 	};
 
 	const stopProbe = () => {
@@ -57,6 +62,18 @@ export const useMisskeyEmbed = (embedId: string) => {
 		probeWidth.value = true;
 		registerIframe();
 		probeStopTimer = window.setTimeout(stopProbe, 1000);
+	};
+
+	const useProbeHeightFallback = () => {
+		if (probeFallbackTimer !== undefined) window.clearTimeout(probeFallbackTimer);
+		probeFallbackTimer = window.setTimeout(() => {
+			probeFallbackTimer = undefined;
+			if (heightReceived || pendingProbeHeight === undefined) return;
+			heightReceived = true;
+			stopRegistration();
+			embedHeight.value = pendingProbeHeight;
+			pendingProbeHeight = undefined;
+		}, 300);
 	};
 
 	const scheduleProbe = () => {
@@ -93,7 +110,9 @@ export const useMisskeyEmbed = (embedId: string) => {
 		const height = Number(event.data.payload?.height);
 		if (!Number.isFinite(height) || height <= 0) return;
 		if (probeActive) {
+			pendingProbeHeight = height;
 			stopProbe();
+			useProbeHeightFallback();
 			return;
 		}
 		heightReceived = true;

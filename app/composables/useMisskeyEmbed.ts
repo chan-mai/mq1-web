@@ -19,6 +19,7 @@ export const useMisskeyEmbed = (embedId: string) => {
 	let probeStopTimer: number | undefined;
 	let probeFallbackTimer: number | undefined;
 	let pendingProbeHeight: number | undefined;
+	let visibilityObserver: IntersectionObserver | undefined;
 
 	const registerIframe = () => {
 		iframeRef.value?.contentWindow?.postMessage(
@@ -123,11 +124,18 @@ export const useMisskeyEmbed = (embedId: string) => {
 
 	onMounted(() => {
 		window.addEventListener('message', handleMessage);
+		visibilityObserver = new IntersectionObserver(entries => {
+			if (!entries.some(entry => entry.isIntersecting) || heightReceived) return;
+			startRegistration();
+			scheduleProbe();
+		});
+		if (iframeRef.value) visibilityObserver.observe(iframeRef.value);
 		shouldLoad.value = true;
 		nextTick(startRegistration);
 	});
 
 	onBeforeUnmount(() => {
+		visibilityObserver?.disconnect();
 		stopRegistration();
 		clearProbeTimers();
 		stopProbe();

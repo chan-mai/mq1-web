@@ -110,8 +110,6 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 			});
 			if (!res.ok) return set(false);
 
-			const contentType = res.headers.get('content-type')?.toLowerCase() ?? '';
-			if (contentType.includes('javascript')) return set(true);
 
 			const body = await res.text();
 			return set(body.includes('data-misskey-embed-id'));

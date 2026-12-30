@@ -119,6 +119,26 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 		}
 	};
 
+	const checkUserTimelineEmbeddable = async (hostname: string, userId: string): Promise<boolean> => {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), MISSKEY_CHECK_TIMEOUT_MS);
+
+		try {
+			const res = await fetch(`https://${hostname}/embed/user-timeline/${userId}`, {
+				redirect: 'follow',
+				signal: controller.signal,
+			});
+			if (!res.ok) return false;
+
+			const body = await res.text();
+			return body.includes('misskey_embedCtx');
+		} catch {
+			return false;
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+
 	const fetchLinkPreview = async (url: string) => {
 		const normalized = normalizeUrl(url);
 		let target: URL;
@@ -202,7 +222,6 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 				}
 
 				const misskeyUserId = getMeta('meta[name="misskey:user-id"]', 'content');
-				const misskeyUserActivityUrl = resolveUrl(target, $('link[rel="alternate"][type="application/activity+json"]').attr('href'));
 
 				return {
 					title,
@@ -210,7 +229,6 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 					image,
 					favicon,
 					misskeyUserId,
-					misskeyUserActivityUrl,
 				};
 			} catch (e) {
 				console.error('Link preview fetch failed:', e);
@@ -220,7 +238,6 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 					image: undefined,
 					favicon: undefined,
 					misskeyUserId: undefined,
-					misskeyUserActivityUrl: undefined,
 				};
 			}
 		};
@@ -234,7 +251,6 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 			})();
 
 			const [ogData, isMisskeyEmbeddable] = await Promise.all([fetchOgTask(), misskeySupportTask]);
-			const { misskeyUserActivityUrl, ...ogPreviewData } = ogData;
 
 			let type: LinkPreviewType = misskeyType && isMisskeyEmbeddable ? misskeyType : 'GENERAL';
 
@@ -247,18 +263,7 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 				const segments = pathname.split('/').filter(Boolean);
 				const pathUserId = segments[0] === 'users' ? segments[1] : undefined;
 				const userId = pathUserId ?? ogData.misskeyUserId;
-				const userPath = segments[0] ?? '';
-				const isLocalUserPath = userPath.startsWith('@') && !userPath.slice(1).includes('@');
-				const normalizeHostname = (hostname: string) => hostname.replace(/^www\./, '');
-				const hasLocalActivityUrl = (() => {
-					if (!misskeyUserActivityUrl) return false;
-					try {
-						return normalizeHostname(new URL(misskeyUserActivityUrl).hostname) === normalizeHostname(target.hostname);
-					} catch {
-						return false;
-					}
-				})();
-				if (userId && /^[a-zA-Z0-9]+$/.test(userId) && (isLocalUserPath || hasLocalActivityUrl)) {
+				if (userId && /^[a-zA-Z0-9]+$/.test(userId) && (await checkUserTimelineEmbeddable(target.hostname, userId))) {
 					embedId = userId;
 				} else {
 					type = 'GENERAL';
@@ -348,7 +353,7 @@ export default defineEventHandler(async (event): Promise<LinkPreviewResponse> =>
 			return {
 				url: target.toString(),
 				domain: target.hostname.replace(/^www\./, ''),
-				...ogPreviewData,
+				...ogData,
 				type,
 				embedId,
 				code,

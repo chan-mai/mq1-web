@@ -10,11 +10,13 @@ export const useMisskeyEmbed = (embedId: string) => {
 	const iframeRef = ref<HTMLIFrameElement | null>(null);
 	const shouldLoad = ref(false);
 	const embedHeight = ref(300);
+	const probeWidth = ref(false);
 	let heightReceived = false;
-	let retryCount = 0;
+	let probeActive = false;
 	let registrationTimer: number | undefined;
 	let registrationTimeout: number | undefined;
-	let retryTimer: number | undefined;
+	let probeStartTimer: number | undefined;
+	let probeStopTimer: number | undefined;
 
 	const registerIframe = () => {
 		iframeRef.value?.contentWindow?.postMessage(
@@ -33,27 +35,34 @@ export const useMisskeyEmbed = (embedId: string) => {
 		registrationTimeout = undefined;
 	};
 
-	const clearRetry = () => {
-		if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-		retryTimer = undefined;
+	const clearProbeTimers = () => {
+		if (probeStartTimer !== undefined) window.clearTimeout(probeStartTimer);
+		if (probeStopTimer !== undefined) window.clearTimeout(probeStopTimer);
+		probeStartTimer = undefined;
+		probeStopTimer = undefined;
 	};
 
-	const retryLoad = () => {
-		if (heightReceived || retryCount >= 2) return;
-		const iframe = iframeRef.value;
-		if (!iframe?.src) return;
-
-		retryCount += 1;
-		const retryUrl = new URL(iframe.src);
-		retryUrl.searchParams.set('mq-embed-retry', String(retryCount));
-		iframe.src = retryUrl.toString();
-		startRegistration();
+	const stopProbe = () => {
+		probeActive = false;
+		probeWidth.value = false;
+		if (probeStopTimer !== undefined) window.clearTimeout(probeStopTimer);
+		probeStopTimer = undefined;
 	};
 
-	const scheduleRetry = () => {
-		clearRetry();
-		if (heightReceived || retryCount >= 2) return;
-		retryTimer = window.setTimeout(retryLoad, 2000);
+	const startProbe = () => {
+		probeStartTimer = undefined;
+		if (heightReceived || probeActive) return;
+		probeActive = true;
+		// ResizeObserver再通知用の幅変更
+		probeWidth.value = true;
+		registerIframe();
+		probeStopTimer = window.setTimeout(stopProbe, 1000);
+	};
+
+	const scheduleProbe = () => {
+		if (probeStartTimer !== undefined) window.clearTimeout(probeStartTimer);
+		if (heightReceived) return;
+		probeStartTimer = window.setTimeout(startProbe, 100);
 	};
 
 	// embed起動前後へ登録を繰り返し送信
@@ -76,16 +85,20 @@ export const useMisskeyEmbed = (embedId: string) => {
 
 		if (event.data?.type === 'misskey:embed:ready') {
 			registerIframe();
-			scheduleRetry();
+			scheduleProbe();
 			return;
 		}
 
 		if (event.data?.type !== 'misskey:embed:changeHeight' || event.data.iframeId !== embedId) return;
 		const height = Number(event.data.payload?.height);
 		if (!Number.isFinite(height) || height <= 0) return;
+		if (probeActive) {
+			stopProbe();
+			return;
+		}
 		heightReceived = true;
 		stopRegistration();
-		clearRetry();
+		clearProbeTimers();
 		embedHeight.value = height;
 	};
 
@@ -97,12 +110,14 @@ export const useMisskeyEmbed = (embedId: string) => {
 
 	onBeforeUnmount(() => {
 		stopRegistration();
-		clearRetry();
+		clearProbeTimers();
+		stopProbe();
 		window.removeEventListener('message', handleMessage);
 	});
 
 	const iframeStyle = computed(
-		() => `border: none; width: 100%; max-width: 500px; height: ${embedHeight.value}px; color-scheme: light dark;`,
+		() =>
+			`border: none; width: ${probeWidth.value ? '1px' : '100%'}; max-width: 500px; height: ${embedHeight.value}px; color-scheme: light dark;`,
 	);
 
 	return { iframeRef, iframeStyle, shouldLoad, registerIframe };
